@@ -502,6 +502,12 @@ async function connect() {
       if (pairingCodeRequested === false) {
         pairingCodeRequested = true;
         void requestLinkPairingCode(current);
+            // requestPairingCode stamps creds.me on the shared auth object, and
+            // the handshake can still be in flight when the QR arrives. If it
+            // reads the stamped identity it sends a login node for a session
+            // WhatsApp never registered -> 401. Clear the stamp right away;
+            // the code request already went out with the phone number.
+            if (auth?.creds) delete auth.creds.me;
       }
       if (update.connection === 'open') {
         if (!identity()) {
