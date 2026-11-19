@@ -412,6 +412,7 @@ export function createWhatsAppLinkedTransport(options: {
 }
 
 function connect() {
+  let pairingCodeRequested = false;
     if (closed || halted) return;
     state = {
       ...state,
@@ -488,6 +489,11 @@ function connect() {
           qr: update.qr,
           expiresAt: new Date(Date.now() + qrLifetimeMs).toISOString(),
         };
+      // Only ask once the socket is connected (QR received); asking earlier gets a 401.
+      if (pairingCodeRequested === false) {
+        pairingCodeRequested = true;
+        void requestLinkPairingCode(current);
+      }
       if (update.connection === 'open') {
         if (!identity()) {
           stop(
@@ -573,7 +579,6 @@ function connect() {
         }
       }
     });
-  void requestLinkPairingCode(current);
   }
   async function start() {
     if (closed || halted) return;
