@@ -2,6 +2,7 @@ import makeWASocket, {
   BufferJSON,
   DisconnectReason,
   downloadMediaMessage,
+  fetchLatestWaWebVersion,
   generateMessageIDV2,
   initAuthCreds,
   jidNormalizedUser,
@@ -145,6 +146,8 @@ export function createWhatsAppLinkedTransport(options: {
         await writes;
         session ??= await options.store.open();
         await session.clear();
+          if (auth) auth.creds = initAuthCreds();
+          starting = undefined;
       })();
       cleared = pending;
       void pending.catch(() => {
@@ -411,7 +414,7 @@ export function createWhatsAppLinkedTransport(options: {
   }
 }
 
-function connect() {
+async function connect() {
   let pairingCodeRequested = false;
     if (closed || halted) return;
     state = {
@@ -426,14 +429,16 @@ function connect() {
     channel.error = undefined;
     // Baileys requestPairingCode stamps creds.me with the phone number, and that stamped identity is persisted. A creds object that was never registered must never present a me, or the handshake sends a login node for a session WhatsApp never registered -> 401 logged_out.
   if (auth && !auth.creds.registered) {
-    auth.creds.me = undefined;
-    auth.creds.pairingCode = undefined;
+    auth.creds = initAuthCreds();
+    void save({ creds: JSON.stringify(auth.creds, BufferJSON.replacer) }).catch(() => {});
   }
+  const version = options.createSocket ? undefined : (await fetchLatestWaWebVersion()).version;
   const current = (options.createSocket ?? makeWASocket)({
       auth,
       logger: silent,
-      browser: ['nod', 'Chrome', '1.0'],
-      syncFullHistory: false,
+      browser: ['Ubuntu', 'Chrome', '20.0.04'],
+      version,
+    syncFullHistory: false,
       markOnlineOnConnect: false,
       emitOwnEvents: false,
       maxMsgRetryCount: 0,
@@ -570,9 +575,9 @@ function connect() {
           channel.error = state.error;
           clearTimeout(reconnect);
           reconnect = setTimeout(
-            () => {
+            async () => {
               try {
-                connect();
+                await connect();
               } catch (cause) {
                 stop('failed', 'Nod could not reconnect to WhatsApp. Select Reconnect.', cause);
               }
@@ -636,7 +641,7 @@ function connect() {
         }, 5 * 60_000);
         expiry.unref();
       }
-      connect();
+      await connect();
     })().catch((cause) => {
       if (!closed && !halted)
         stop(
