@@ -429,7 +429,6 @@ function connect() {
       logger: silent,
       browser: ['nod', 'Chrome', '1.0'],
       syncFullHistory: false,
-      shouldSyncHistoryMessage: () => false,
       markOnlineOnConnect: false,
       emitOwnEvents: false,
       maxMsgRetryCount: 0,
