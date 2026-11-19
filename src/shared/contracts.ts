@@ -411,6 +411,8 @@ export interface ChannelLinkStatus {
     | 'failed';
   qr?: string;
   expiresAt?: string;
+  pairingCode?: string;
+  pairingCodeExpiresAt?: string;
   accountHandle?: string;
   accountName?: string;
   error?: string;

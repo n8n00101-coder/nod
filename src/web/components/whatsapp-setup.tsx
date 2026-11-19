@@ -278,6 +278,12 @@ export function WhatsAppSetup({
                   In WhatsApp, open <strong>Settings → Linked Devices → Link a Device</strong>, then
                   scan this code.
                 </p>
+            {link?.pairingCode ? (
+              <p>
+                Or enter this code in WhatsApp → Linked Devices → Link a Device → Link
+                with phone number instead: <strong>{link.pairingCode}</strong>
+              </p>
+            ) : null}
                 {link?.qr && link.expiresAt && Date.parse(link.expiresAt) > Date.now() ? (
                   <div className="whatsapp-setup-qr">
                     <QRCodeSVG

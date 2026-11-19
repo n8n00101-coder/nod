@@ -44,6 +44,7 @@ const numberOf = (jid: string | null | undefined) => {
   return /^\d{7,15}@s\.whatsapp\.net$/.test(normalized) ? normalized.split('@')[0] : undefined;
 };
 const qrLifetimeMs = 60_000;
+const pairingCodeLifetimeMs = 5 * 60_000;
 
 export type WhatsAppDrop = {
   reason:
@@ -67,7 +68,7 @@ export type WhatsAppDrop = {
 
 type Socket = Pick<
   WASocket,
-  'ev' | 'sendMessage' | 'sendPresenceUpdate' | 'logout' | 'end' | 'user' | 'signalRepository'
+  'ev' | 'sendMessage' | 'sendPresenceUpdate' | 'logout' | 'end' | 'user' | 'signalRepository' | 'requestPairingCode'
 >;
 
 export function createWhatsAppLinkedTransport(options: {
@@ -394,13 +395,31 @@ export function createWhatsAppLinkedTransport(options: {
       ...(files.length ? { attachments: files } : {}),
     });
   }
-  function connect() {
+  async function requestLinkPairingCode(current: Socket) {
+  if (auth.creds.registered || !options.allowedNumber) return;
+  if (typeof current.requestPairingCode !== 'function') return;
+  try {
+    const code = await current.requestPairingCode(options.allowedNumber);
+    if (closed || halted || socket !== current || auth.creds.registered) return;
+    state = {
+      ...state,
+      pairingCode: code,
+      pairingCodeExpiresAt: new Date(Date.now() + pairingCodeLifetimeMs).toISOString(),
+    };
+  } catch {
+    // Pairing codes are best-effort: linking by QR still works without one.
+  }
+}
+
+function connect() {
     if (closed || halted) return;
     state = {
       ...state,
       state: 'connecting',
       qr: undefined,
       expiresAt: undefined,
+    pairingCode: undefined,
+    pairingCodeExpiresAt: undefined,
       error: undefined,
     };
     channel.error = undefined;
@@ -454,7 +473,14 @@ export function createWhatsAppLinkedTransport(options: {
     current.ev.on('connection.update', (update) => {
       if (closed || halted || socket !== current) return;
       if (update.isNewLogin)
-        state = { ...state, state: 'connecting', qr: undefined, expiresAt: undefined };
+        state = {
+      ...state,
+      state: 'connecting',
+      qr: undefined,
+      expiresAt: undefined,
+      pairingCode: undefined,
+      pairingCodeExpiresAt: undefined,
+    };
       else if (update.qr)
         state = {
           ...state,
@@ -479,6 +505,8 @@ export function createWhatsAppLinkedTransport(options: {
           state: 'connected',
           qr: undefined,
           expiresAt: undefined,
+      pairingCode: undefined,
+      pairingCodeExpiresAt: undefined,
           error: undefined,
         };
         channel.available = true;
@@ -490,7 +518,14 @@ export function createWhatsAppLinkedTransport(options: {
       }
       if (update.connection === 'close') {
         channel.available = false;
-        state = { ...state, state: 'disconnected', qr: undefined, expiresAt: undefined };
+        state = {
+      ...state,
+      state: 'disconnected',
+      qr: undefined,
+      expiresAt: undefined,
+      pairingCode: undefined,
+      pairingCodeExpiresAt: undefined,
+    };
         const code = (
           update.lastDisconnect?.error as { output?: { statusCode?: number } } | undefined
         )?.output?.statusCode;
@@ -538,6 +573,7 @@ export function createWhatsAppLinkedTransport(options: {
         }
       }
     });
+  void requestLinkPairingCode(current);
   }
   async function start() {
     if (closed || halted) return;
