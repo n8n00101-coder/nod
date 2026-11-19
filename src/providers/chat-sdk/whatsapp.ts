@@ -424,7 +424,12 @@ function connect() {
       error: undefined,
     };
     channel.error = undefined;
-    const current = (options.createSocket ?? makeWASocket)({
+    // Baileys requestPairingCode stamps creds.me with the phone number, and that stamped identity is persisted. A creds object that was never registered must never present a me, or the handshake sends a login node for a session WhatsApp never registered -> 401 logged_out.
+  if (auth && !auth.creds.registered) {
+    auth.creds.me = undefined;
+    auth.creds.pairingCode = undefined;
+  }
+  const current = (options.createSocket ?? makeWASocket)({
       auth,
       logger: silent,
       browser: ['nod', 'Chrome', '1.0'],
