@@ -398,19 +398,33 @@ export function createWhatsAppLinkedTransport(options: {
       ...(files.length ? { attachments: files } : {}),
     });
   }
-  async function requestLinkPairingCode(current: Socket) {
+async function requestLinkPairingCode(current: Socket) {
   if (auth.creds.registered || !options.allowedNumber) return;
-  if (typeof current.requestPairingCode !== 'function') return;
-  try {
-    const code = await current.requestPairingCode(options.allowedNumber);
-    if (closed || halted || socket !== current || auth.creds.registered) return;
-    state = {
-      ...state,
-      pairingCode: code,
-      pairingCodeExpiresAt: new Date(Date.now() + pairingCodeLifetimeMs).toISOString(),
-    };
-  } catch {
-    // Pairing codes are best-effort: linking by QR still works without one.
+  if (typeof current.requestPairingCode !== 'function') {
+    console.error('[whatsapp] pairing code unavailable: requestPairingCode is not a function');
+    return;
+  }
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      const code = await current.requestPairingCode(options.allowedNumber);
+      if (closed || halted || socket !== current || auth.creds.registered) {
+        console.error('[whatsapp] pairing code received but discarded: closed=' + closed + ' halted=' + halted + ' socketChanged=' + (socket !== current) + ' registered=' + auth.creds.registered);
+        return;
+      }
+      if (auth?.creds) delete auth.creds.me;
+      state = {
+        ...state,
+        pairingCode: code,
+        pairingCodeExpiresAt: new Date(Date.now() + pairingCodeLifetimeMs).toISOString(),
+      };
+      return;
+    } catch (error) {
+      if (auth?.creds && !auth.creds.registered) delete auth.creds.me;
+      console.error('[whatsapp] pairing code request failed (attempt ' + attempt + '/3): ' + (error instanceof Error ? error.message : String(error)));
+      if (closed || halted || socket !== current) return;
+      if (state.state !== 'connecting' && state.state !== 'awaiting_scan') return;
+      if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 3000));
+    }
   }
 }
 
@@ -482,6 +496,13 @@ async function connect() {
     });
     current.ev.on('connection.update', (update) => {
       if (closed || halted || socket !== current) return;
+      // Ask for the pairing code as soon as the socket is connecting
+      // (mirroring the bare-Baileys flow); the check below is the fallback.
+      if (update.connection === 'connecting' && pairingCodeRequested === false) {
+        pairingCodeRequested = true;
+        void requestLinkPairingCode(current);
+        if (auth?.creds) delete auth.creds.me;
+      }
       if (update.isNewLogin)
         state = {
       ...state,
