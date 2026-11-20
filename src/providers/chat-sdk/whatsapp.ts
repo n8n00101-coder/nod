@@ -496,13 +496,6 @@ async function connect() {
     });
     current.ev.on('connection.update', (update) => {
       if (closed || halted || socket !== current) return;
-      // Ask for the pairing code as soon as the socket is connecting
-      // (mirroring the bare-Baileys flow); the check below is the fallback.
-      if (update.connection === 'connecting' && pairingCodeRequested === false) {
-        pairingCodeRequested = true;
-        void requestLinkPairingCode(current);
-        if (auth?.creds) delete auth.creds.me;
-      }
       if (update.isNewLogin)
         state = {
       ...state,
@@ -520,7 +513,7 @@ async function connect() {
           expiresAt: new Date(Date.now() + qrLifetimeMs).toISOString(),
         };
       // Only ask once the socket is connected (QR received); asking earlier gets a 401.
-      if (pairingCodeRequested === false) {
+      if (update.qr && pairingCodeRequested === false) {
         pairingCodeRequested = true;
         void requestLinkPairingCode(current);
             // requestPairingCode stamps creds.me on the shared auth object, and
