@@ -18,7 +18,8 @@
   "portsAttributes": {
     "4310": {
       "label": "Nod",
-      "onAutoForward": "openBrowser"
+      "onAutoForward": "openBrowser",
+      "visibility": "public"
     }
   },
   "postStartCommand": "bash .devcontainer/start-nod.sh; docker compose --file deployment/self-host/compose.yaml --env-file deployment/self-host/.env up -d"
