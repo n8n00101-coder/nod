@@ -44,7 +44,7 @@ The library combines task guides in [`src/runtime/skills`](https://github.com/n8
 | `privacy-and-accounts`    | `n8n`                   | `visual-replies`         |
 | `shopping`                | `stickman-documentary`  |                          |
 | `subscriptions-and-bills` | `tesseract-motion`      |                          |
-| `travel`                  |                         |                          |
+| `travel`                  | `autoedit-roughcut`     |                          |
 
 Eight guides have a reference for one specific case: recurring meetings, data imports, government forms, catalog synchronization, corpus research, purchase claims, existing travel bookings and n8n Telegram workflows.
 
