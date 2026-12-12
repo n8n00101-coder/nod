@@ -1,0 +1,5 @@
+node_modules/
+workspace/*
+!workspace/performance-and-bug-audit.md
+
+.DS_Store
