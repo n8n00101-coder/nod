@@ -71,17 +71,27 @@ flowLine wash mass image add` (custom tips) — full API in `library/llms.txt`.
   foam splines, spray texture. Render backgrounds once as PNG plates, then
   animate camera/characters over them in ffmpeg — do not re-simulate watercolor
   per frame.
-- **Lecture whiteboard:** plain white board, `marker` brush only, thin black,
-  single splines with slight hand wobble, hatch for shaded regions, circle
-  with irregularity for circling. Draw-on = reveal spline points progressively.
+- **Lecture whiteboard (TESTED 2026-12-12, do not repeat my mistake):** the
+  built-in `marker` brush is a GREY translucent highlighter with beaded dark
+  dots at stroke ends/joints — it is NOT a black board marker, and marker
+  hatch outlines dot badly. Use `rotring` weight 2-3 for clean thin black
+  board strokes (pen = grainy, HB/2B/charcoal = speckled pencil). Single
+  splines with slight hand wobble, circle with irregularity for circling.
+  Draw-on = reveal spline points progressively.
 
 ## Limits / honest notes
 
 - WebGL2 required. Headless = Chromium SwiftShader
   (`--headless=new --use-angle=swiftshader --enable-unsafe-swiftshader`);
   many full-canvas watercolor fills are SLOW on CPU rendering — keep plates
-  ≤1280x720, pixelDensity 1, and budget minutes, not seconds. Real GPU/phone
+  ≤1280x720, pixelDensity 1. Measured here: full watercolor ocean plate
+  85 s, stroke-only page 17 s (SwiftShader, 1.5 CPU). Real GPU/phone
   is far faster (upstream: ~1 ms per small fill on a fast GPU).
+- Watercolor colours mix SPECTRALLY: a yellow sun-path fill over teal sea
+  turned into a green blob, and pale cream sails nearly vanished over peach
+  sky (my first test). Use saturated/dark fills for subjects, dry layers
+  with render() between sky/sea/subject, and pen strokes (not fills) for
+  light reflections/foam.
 - It is a drawing engine, not an illustrator: composition, anatomy and story
   are still the agent's job. Procedural polygons read as stylized painting,
   not photoreal or professional illustration.
